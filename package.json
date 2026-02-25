@@ -1,0 +1,32 @@
+{
+    "name": "negocio-os",
+    "version": "1.0.0",
+    "description": "Sistema de Gestion IA Multi-Negocio",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron .",
+        "build-win": "electron-builder --win --x64"
+    },
+    "author": "Tu Nombre",
+    "license": "ISC",
+    "devDependencies": {
+        "electron": "^28.0.0",
+        "electron-builder": "^24.9.1"
+    },
+    "build": {
+        "appId": "com.negocioos.app",
+        "productName": "NegocioOS",
+        "directories": {
+            "output": "dist"
+        },
+        "win": {
+            "target": "nsis",
+            "icon": "assets/icon.png"
+        }
+    },
+    "dependencies": {
+        "@capacitor/android": "^8.1.0",
+        "@capacitor/cli": "^8.1.0",
+        "@capacitor/core": "^8.1.0"
+    }
+}

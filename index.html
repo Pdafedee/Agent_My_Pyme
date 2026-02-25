@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NegocioOS - Gestión IA Inteligente</title>
+    <style>
+        :root {
+            --primary: #6366f1; /* Indigo */
+            --primary-dark: #4f46e5;
+            --accent: #ec4899; /* Pink */
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --success: #10b981;
+            --radius: 16px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* Tipografía y Utilidades */
+        h1, h2, h3 { margin: 0; font-weight: 700; }
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .center { align-items: center; justify-content: center; }
+        .w-full { width: 100%; }
+        .p-4 { padding: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+        .font-bold { font-weight: 700; }
+        .text-primary { color: var(--primary); }
+
+        /* LOGIN SCREEN */
+        #login-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            z-index: 100; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: white; padding: 2rem;
+        }
+        .login-card {
+            background: white; color: var(--text-main); padding: 2rem;
+            border-radius: var(--radius); width: 100%; max-width: 400px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); text-align: center;
+        }
+        .google-btn {
+            background: white; border: 1px solid #ddd; color: #333;
+            padding: 12px; border-radius: 8px; width: 100%; margin-top: 1.5rem;
+            cursor: pointer; font-weight: 600; display: flex; align-items: center;
+            justify-content: center; gap: 10px; transition: all 0.2s;
+        }
+        .google-btn:hover { background: #f1f5f9; }
+
+        /* SELECCIÓN DE NEGOCIO */
+        #business-selection {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 90; display: flex; flex-direction: column;
+            padding: 1.5rem; overflow-y: auto;
+        }
+        .business-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;
+        }
+        .business-card {
+            background: var(--surface); border: 2px solid transparent;
+            border-radius: var(--radius); padding: 1.5rem; text-align: center;
+            box-shadow: var(--shadow); cursor: pointer; transition: all 0.2s;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .business-card.selected { border-color: var(--primary); background: #eef2ff; }
+        .business-card:hover { transform: translateY(-2px); }
+        .icon-box { width: 50px; height: 50px; background: #e0e7ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary); }
+
+        /* MAIN APP LAYOUT */
+        header {
+            background: var(--surface); padding: 1rem; display: flex;
+            align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); z-index: 10;
+        }
+        .app-title { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .business-badge { 
+            background: var(--primary); color: white; padding: 4px 8px; 
+            border-radius: 20px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; 
+        }
+
+        main { flex: 1; overflow-y: auto; position: relative; scroll-behavior: smooth; }
+
+        /* TABS CONTENT */
+        .tab-content { padding: 1rem; padding-bottom: 5rem; }
+        
+        /* CHAT INTERFACE */
+        .chat-container { display: flex; flex-direction: column; gap: 1rem; height: 100%; }
+        .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding-bottom: 1rem; }
+        .message { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; }
+        .message.bot { background: var(--surface); color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .message.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        
+        .chat-input-area {
+            background: var(--surface); padding: 10px; border-radius: 24px;
+            box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.05); display: flex; gap: 10px;
+            align-items: center; position: sticky; bottom: 0; margin-top: auto;
+        }
+        .chat-input {
+            flex: 1; border: none; outline: none; padding: 10px; font-size: 1rem;
+            background: transparent;
+        }
+        .send-btn {
+            background: var(--primary); color: white; border: none; width: 40px; height: 40px;
+            border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+        .send-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        /* MARKETING GENERATOR */
+        .tool-card { background: var(--surface); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+        .generated-content {
+            background: #f1f5f9; padding: 1rem; border-radius: 8px; margin-top: 1rem;
+            font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; border-left: 4px solid var(--accent);
+        }
+        .action-btn {
+            background: var(--primary); color: white; border: none; padding: 10px 20px;
+            border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; width: 100%;
+        }
+
+        /* ANALYTICS DASHBOARD */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--surface); padding: 1rem; border-radius: var(--radius); box-shadow: var(--shadow); text-align: center; }
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        .stat-label { font-size: 0.8rem; color: var(--text-light); margin-top: 4px; }
+        .chart-placeholder {
+            width: 100%; height: 200px; background: linear-gradient(180deg, rgba(99, 102, 241, 0.1) 0%, rgba(255,255,255,0) 100%);
+            border-bottom: 2px solid var(--primary); position: relative; display: flex; align-items: flex-end; justify-content: space-around; padding-bottom: 10px;
+        }
+        .bar { width: 12%; background: var(--primary); opacity: 0.7; border-radius: 4px 4px 0 0; transition: height 1s; }
+
+        /* BOTTOM NAVIGATION */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: var(--surface);
+            display: flex; justify-content: space-around; padding: 10px 0;
+            box-shadow: 0 -1px 3px rgba(0,0,0,0.05); z-index: 20;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; font-size: 0.7rem;
+            color: var(--text-light); cursor: pointer; padding: 5px; gap: 4px;
+        }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 1.2rem; }
+
+        /* LOADING ANIMATION */
+        .typing-indicator { display: flex; gap: 4px; padding: 8px 12px; background: #e2e8f0; border-radius: 16px; width: fit-content; align-self: flex-start; margin-bottom: 10px; }
+        .dot { width: 6px; height: 6px; background: #64748b; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🤖</div>
+        <h1 style="margin-bottom: 0.5rem;">NegocioOS</h1>
+        <p style="opacity: 0.9;">Tu Equipo de Agentes IA Personalizado</p>
+        
+        <div class="login-card">
+            <h3 style="margin-bottom: 1rem;">Bienvenido</h3>
+            <p class="text-sm text-light">Inicia sesión para acceder a tus agentes especializados.</p>
+            
+            <button class="google-btn" onclick="app.login()">
+                <svg width="18" height="18" viewBox="0 0 18 18">
+                    <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"></path>
+                    <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.715H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"></path>
+                    <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"></path>
+                    <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.292C4.672 5.159 6.656 3.58 9 3.58z" fill="#EA4335"></path>
+                </svg>
+                Continuar con Google
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. BUSINESS SELECTION -->
+    <div id="business-selection" class="hidden">
+        <h2>Selecciona tu Negocio</h2>
+        <p class="text-light">Configuraremos los agentes IA según tu rubro.</p>
+        
+        <div class="business-grid">
+            <div class="business-card" onclick="app.selectBusiness('barberia', this)">
+                <div class="icon-box">💈</div>
+                <div class="font-bold">Barbería / Peluquería</div>
+            </div>
+            <div class="business-card" onclick="app.selectBusiness('comida', this)">
+                <div class="icon-box">🍔</div>
+                <div class="font-bold">Comida Rápida</div>
+            </div>
+            <div class="business-card" onclick="app.selectBusiness('reposteria', this)">
+                <div class="icon-box">🍰</div>
+                <div class="font-bold">Repostería y Dulces</div>
+            </div>
+            <div class="business-card" onclick="app.selectBusiness('lenceria', this)">
+                <div class="icon-box">👙</div>
+                <div class="font-bold">Lencería</div>
+            </div>
+            <div class="business-card" onclick="app.selectBusiness('reparacion', this)">
+                <div class="icon-box">🛠️</div>
+                <div class="font-bold">Reparaciones</div>
+            </div>
+        </div>
+
+        <button id="confirm-business-btn" class="action-btn hidden" style="margin-top:2rem;" onclick="app.initDashboard()">Iniciar Panel de Control</button>
+    </div>
+
+    <!-- 3. MAIN DASHBOARD -->
+    <div id="main-app" class="hidden" style="height: 100%; display: flex; flex-direction: column;">
+        <header>
+            <div class="app-title">
+                NegocioOS <span id="header-badge" class="business-badge">...</span>
+            </div>
+            <div class="user-avatar" style="width:32px; height:32px; background:#ddd; border-radius:50%; overflow:hidden;">
+                <img src="https://picsum.photos/seed/user/32/32" alt="User">
+            </div>
+        </header>
+
+        <!-- TABS CONTENT -->
+        <main id="tab-content">
+            
+            <!-- TAB 1: CHAT AGENT -->
+            <div id="view-chat" class="tab-content">
+                <div class="chat-container">
+                    <div class="chat-messages" id="chat-history">
+                        <!-- Messages will appear here -->
+                    </div>
+                    
+                    <div class="typing-indicator hidden" id="typing-indicator">
+                        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                    </div>
+
+                    <div class="chat-input-area">
+                        <input type="text" id="user-input" class="chat-input" placeholder="Escribe al agente IA..." onkeypress="app.handleEnter(event)">
+                        <button id="send-btn" class="send-btn" onclick="app.sendMessage()">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MARKETING AI -->
+            <div id="view-marketing" class="tab-content hidden">
+                <h2 style="margin-bottom: 1rem;">Generador de Contenido IA</h2>
+                <div class="tool-card">
+                    <label class="text-sm font-bold">Crear Post para Redes Sociales</label>
+                    <p class="text-sm text-light" style="margin-bottom:1rem;">La IA creará una publicación atractiva basada en tus productos actuales.</p>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label class="text-sm">Tema / Producto destacado:</label>
+                        <select id="marketing-topic" class="w-full" style="padding: 8px; border: 1px solid #ccc; border-radius: 8px; width: 100%;">
+                            <option value="promocion">Promoción del día</option>
+                            <option value="nuevo">Nuevo producto/servicio</option>
+                            <option value="consejo">Consejo útil para clientes</option>
+                        </select>
+                    </div>
+                    
+                    <button class="action-btn" onclick="app.generateContent()">✨ Generar Post</button>
+                    
+                    <div id="marketing-result" class="hidden generated-content"></div>
+                    <button id="copy-btn" class="hidden action-btn" style="background: var(--success);" onclick="app.copyContent()">Copiar al portapapeles</button>
+                </div>
+            </div>
+
+            <!-- TAB 3: ANALYTICS -->
+            <div id="view-analytics" class="tab-content hidden">
+                <div class="flex" style="justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                    <h2>Análisis y Predicciones</h2>
+                    <span class="text-sm text-light">Últimos 30 días</span>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value text-primary" id="stat-revenue">$0</div>
+                        <div class="stat-label">Ingresos Estimados</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color:var(--success)" id="stat-savings">$0</div>
+                        <div class="stat-label">Costos Reducidos (IA)</div>
+                    </div>
+                </div>
+
+                <div class="tool-card">
+                    <h3 style="margin-bottom: 1rem;">Tendencia de Ventas</h3>
+                    <div class="chart-placeholder" id="sales-chart">
+                        <!-- Bars generated by JS -->
+                    </div>
+                    <p class="text-sm text-light" style="margin-top:1rem; text-align:center;">
+                        <span style="color:var(--primary); font-weight:bold;">IA Insight:</span> 
+                        <span id="ai-insight-text">Analizando datos...</span>
+                    </p>
+                </div>
+
+                <div class="tool-card" style="border-left: 4px solid var(--accent);">
+                    <h3>Predicción de Mañana</h3>
+                    <p class="text-sm">Basado en historial, se espera un afluencia <strong id="prediction-level">ALTA</strong>.</p>
+                    <p class="text-sm text-light">Sugerencia IA: <span id="prediction-advice">Aumenta el stock.</span></p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- BOTTOM NAV -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="app.switchTab('chat', this)">
+                <div class="nav-icon">💬</div>
+                <span>Asistente</span>
+            </div>
+            <div class="nav-item" onclick="app.switchTab('marketing', this)">
+                <div class="nav-icon">📣</div>
+                <span>Marketing</span>
+            </div>
+            <div class="nav-item" onclick="app.switchTab('analytics', this)">
+                <div class="nav-icon">📊</div>
+                <span>Análisis</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const AGENTS_DB = {
+            'barberia': {
+                name: 'Barbería Elite',
+                system: 'Eres un experto barbero y gestor de tienda. Tu tono es "cool" y moderno. Ayudas a gestionar citas, sugerir cortes de pelo según la forma de la cara y vender productos de cuidado capilar.',
+                inventory: ['Tinte Negro', 'Gel Fixador', 'Tijeras Profesionales', 'Toallas'],
+                insights: ['Los viernes a las 6pm es tu pico.', 'Las ventas de gel aumentaron un 20%.'],
+                marketingExamples: ['¡Nuevo look para el fin de semana! 🚀 Agenda tu cita.', 'Cuidado de barba: 50% off en aceites.']
+            },
+            'comida': {
+                name: 'Burger Fast',
+                system: 'Eres un gerente de restaurante de comida rápida. Eres rápido y eficiente. Tomas pedidos, sugieres combos y conoces los tiempos de preparación.',
+                inventory: ['Panes de hamburguesa', 'Carne molida', 'Papas fritas', 'Refrescos'],
+                insights: ['Las ventas de combos familiares suben los domingos.', 'Nivel de papas bajo: Reabastecer urgente.'],
+                marketingExamples: ['🍔 ¡Martes de 2x1 en Hamburguesas Clásicas!', '¿Antojo de algo dulce? Prueba nuestro nuevo helado.']
+            },
+            'reposteria': {
+                name: 'Dulces Sueños',
+                system: 'Eres un pastelero creativo. Tu tono es dulce y detallista. Ayudas a diseñar tortas personalizadas, tomas pedidos para eventos y sugieres dulces del día.',
+                inventory: ['Harina', 'Chocolate', 'Vainilla', 'Decoraciones'],
+                insights: ['La demanda de tortas para cumpleaños es alta este mes.', 'Los helados de vainilla son los más vendidos.'],
+                marketingExamples: ['🍰 Torta de cumpleaños personalizada: ¡Ordénala con 2 días de anticipación!', 'Endulza tu tarde con nuestros nuevos dulces.']
+            },
+            'lenceria': {
+                name: 'Lencería Intima',
+                system: 'Eres un asesor de moda íntima, experto en tallas y tendencias. Eres respetuoso, empático y discreto. Ayudas a clientes de todas las edades (niños, jóvenes, adultos, ancianos) a encontrar lo que necesitan.',
+                inventory: ['Conjuntos de algodón', 'Piñamas', 'Ropa interior deportiva', 'Lencería especial'],
+                insights: ['Las compras de regalos aumentan en San Valentín.', 'La línea de algodón para ancianos requiere reabastecimiento.'],
+                marketingExamples: ['👙 Encuentra la comodidad perfecta en nuestra nueva colección.', 'Regala cariño con nuestra selección de piñamas.']
+            },
+            'reparacion': {
+                name: 'TecnoFix',
+                system: 'Eres un técnico experto en electrónica y electrodomésticos. Tu tono es profesional y técnico pero accesible. Haces diagnósticos prelimimares, cotizas y gestionas visitas.',
+                inventory: ['Microondas', 'Lavadoras', 'Smartphones', 'Cables HDMI'],
+                insights: ['La reparación de lavadoras ha aumentado un 15%.', 'Stock de repuestos para celulares bajo.'],
+                marketingExamples: ['🛠️ ¿Tu celular no carga? Traígalo y lo revisamos gratis.', 'Mantenimiento preventivo para electrodomésticos: ¡Agenda ya!']
+            }
+        };
+
+        class App {
+            constructor() {
+                this.currentBusiness = null;
+                this.chatHistory = [];
+                this.isTyping = false;
+            }
+
+            login() {
+                // Simulate Google Auth Delay
+                const btn = document.querySelector('.google-btn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = 'Autenticando...';
+                btn.style.opacity = '0.7';
+
+                setTimeout(() => {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('business-selection').classList.remove('hidden');
+                }, 1500);
+            }
+
+            selectBusiness(type, element) {
+                this.currentBusiness = type;
+                
+                // Visual selection logic
+                document.querySelectorAll('.business-card').forEach(el => el.classList.remove('selected'));
+                element.classList.add('selected');
+                
+                document.getElementById('confirm-business-btn').classList.remove('hidden');
+            }
+
+            initDashboard() {
+                if (!this.currentBusiness) return;
+
+                document.getElementById('business-selection').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                // Setup UI based on business
+                const businessData = AGENTS_DB[this.currentBusiness];
+                document.getElementById('header-badge').innerText = businessData.name;
+                
+                // Initialize Analytics
+                this.renderAnalytics();
+                
+                // Initial Greeting from AI
+                this.addBotMessage(`¡Hola! Soy tu asistente IA para **${businessData.name}**. 🤖\n\n${businessData.system}\n\n¿En qué puedo ayudarte hoy? Puedo agendar, tomar pedidos o responder dudas.`);
+            }
+
+            switchTab(tabName, navElement) {
+                // Hide all contents
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+                // Show selected
+                document.getElementById(`view-${tabName}`).classList.remove('hidden');
+                navElement.classList.add('active');
+            }
+
+            /* --- CHAT LOGIC --- */
+
+            handleEnter(e) {
+                if (e.key === 'Enter') this.sendMessage();
+            }
+
+            sendMessage() {
+                const input = document.getElementById('user-input');
+                const text = input.value.trim();
+                if (!text || this.isTyping) return;
+
+                // Add User Message
+                this.addMessage(text, 'user');
+                input.value = '';
+
+                // Simulate AI Thinking & Response
+                this.isTyping = true;
+                document.getElementById('typing-indicator').classList.remove('hidden');
+                
+                // Scroll to bottom
+                this.scrollToBottom();
+
+                setTimeout(() => {
+                    this.generateAIResponse(text);
+                    document.getElementById('typing-indicator').classList.add('hidden');
+                    this.isTyping = false;
+                    this.scrollToBottom();
+                }, 1500 + Math.random() * 1000); // Random delay 1.5s - 2.5s
+            }
+
+            addMessage(text, sender) {
+                const history = document.getElementById('chat-history');
+                const div = document.createElement('div');
+                div.className = `message ${sender}`;
+                div.innerHTML = text.replace(/\n/g, '<br>'); // Simple markdown-like break
+                history.appendChild(div);
+                this.scrollToBottom();
+            }
+
+            addBotMessage(text) {
+                this.addMessage(text, 'bot');
+            }
+
+            scrollToBottom() {
+                const history = document.getElementById('chat-history');
+                history.scrollTop = history.scrollHeight;
+            }
+
+            generateAIResponse(userInput) {
+                const business = AGENTS_DB[this.currentBusiness];
+                const lowerInput = userInput.toLowerCase();
+                let response = "";
+
+                // Simple Rule-Based Logic simulating LLM inference based on System Prompt
+                if (lowerInput.includes('precio') || lowerInput.includes('costo') || lowerInput.includes('cuanto')) {
+                    if(this.currentBusiness === 'barberia') response = "El corte de caballero cuesta $15 y el corte infantil $10. ¿Te agendo una hora?";
+                    else if(this.currentBusiness === 'comida') response = "Nuestros combos van desde $8 hasta $15. ¿Quieres ordenar uno ahora?";
+                    else if(this.currentBusiness === 'reparacion') response = "El costo de la revisión diagnóstica es gratuita. El costo de reparación depende del daño. ¿Qué equipo falla?";
+                    else response = "Tenemos opciones para todos los presupuestos. ¿Buscas algo específico?";
+                } 
+                else if (lowerInput.includes('hora') || lowerInput.includes('cita') || lowerInput.includes('agenda')) {
+                    response = "Claro, tengo disponibilidad hoy a las 4:00 PM y 5:30 PM. ¿Cuál prefieres?";
+                }
+                else if (lowerInput.includes('hola') || lowerInput.includes('buenos')) {
+                    response = `¡Hola! Bienvenido a ${business.name}. ¿Qué necesitas hoy?`;
+                }
+                else {
+                    // Generic intelligent fallback based on business type
+                    if(this.currentBusiness === 'barberia') response = "Entendido. Como estilista, te sugiero mantener el cuidado del cabello en casa. ¿Necesitas comprar algún producto?";
+                    if(this.currentBusiness === 'comida') response = "¡Rico pedido! Todo se prepara fresco. ¿Deseas incluir una bebida?";
+                    if(this.currentBusiness === 'lenceria') response = "Es un gusto ayudarte. La comodidad es lo primero. ¿Buscas alguna talla en particular?";
+                    if(this.currentBusiness === 'reparacion') response = "Vaya, suena a un problema común. Si me dices el modelo del aparato, te diré si tenemos repuestos.";
+                    if(this.currentBusiness === 'reposteria') response = "Qué delicioso detalle. ¿Es para un evento especial o para antojo personal?";
+                }
+
+                this.addBotMessage(response);
+            }
+
+            /* --- MARKETING GENERATOR --- */
+            generateContent() {
+                const topic = document.getElementById('marketing-topic').value;
+                const business = AGENTS_DB[this.currentBusiness];
+                const resultBox = document.getElementById('marketing-result');
+                const copyBtn = document.getElementById('copy-btn');
+
+                resultBox.classList.add('hidden');
+                resultBox.innerText = "Generando ideas creativas con IA...";
+                resultBox.classList.remove('hidden');
+
+                setTimeout(() => {
+                    const templates = business.marketingExamples;
+                    // Simple logic to pick relevant template
+                    const text = `📢 **POST PARA ${business.name.toUpperCase()}**\n\n${templates[Math.floor(Math.random() * templates.length)]}\n\n📍 Visítanos hoy.\n📞 Llama para reservar.\n\n#${this.currentBusiness} #Local #Negocio`;
+                    
+                    resultBox.innerText = text;
+                    copyBtn.classList.remove('hidden');
+                }, 1500);
+            }
+
+            copyContent() {
+                const text = document.getElementById('marketing-result').innerText;
+                navigator.clipboard.writeText(text).then(() => {
+                    const btn = document.getElementById('copy-btn');
+                    const originalText = btn.innerText;
+                    btn.innerText = "¡Copiado!";
+                    setTimeout(() => btn.innerText = originalText, 2000);
+                });
+            }
+
+            /* --- ANALYTICS --- */
+            renderAnalytics() {
+                // Simulate Data
+                const revenue = Math.floor(Math.random() * 2000) + 1000;
+                const savings = Math.floor(revenue * 0.15); // AI reduced costs by 15%
+                
+                document.getElementById('stat-revenue').innerText = `$${revenue}`;
+                document.getElementById('stat-savings').innerText = `$${savings}`;
+
+                // Render Chart Bars
+                const chart = document.getElementById('sales-chart');
+                chart.innerHTML = '';
+                for(let i=0; i<7; i++) {
+                    const h = Math.floor(Math.random() * 80) + 20;
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.style.height = '0%';
+                    chart.appendChild(bar);
+                    
+                    // Animate
+                    setTimeout(() => {
+                        bar.style.height = `${h}%`;
+                    }, 100 + (i*100));
+                }
+
+                // Insights
+                const business = AGENTS_DB[this.currentBusiness];
+                document.getElementById('ai-insight-text').innerText = business.insights[0];
+                
+                const prediction = Math.random() > 0.5 ? "ALTA" : "MEDIA";
+                const pLevel = document.getElementById('prediction-level');
+                pLevel.innerText = prediction;
+                pLevel.style.color = prediction === "ALTA" ? "var(--success)" : "orange";
+                
+                document.getElementById('prediction-advice').innerText = business.insights[1];
+            }
+        }
+
+        // Initialize App
+        const app = new App();
+
+    </script>
+</body>
+</html>
